@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Presupuesto Municipal 2027 - Cañada de Gómez</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+  <style>
+    html, body, #map {
+      height: 100dvh;
+      width: 100%;
+      margin: 0;
+      padding: 0;
+    }
+    .custom-leaflet-pin {
+      background: transparent;
+      border: none;
+    }
+    .map-pin {
+      width: 40px;
+      height: 40px;
+      background-color: var(--pin-color);
+      border: 3px solid #ffffff;
+      border-radius: 50% 50% 50% 0;
+      transform: rotate(-45deg);
+      box-shadow: 0 6px 14px rgba(46, 41, 58, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 180ms ease, box-shadow 180ms ease;
+    }
+    .map-pin-icon {
+      transform: rotate(45deg);
+      color: #ffffff;
+      display: flex;
+    }
+    .map-pin.is-active {
+      transform: rotate(-45deg) scale(1.2) translateY(-3px);
+      box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.55), 0 12px 24px rgba(46, 41, 58, 0.65);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .custom-leaflet-pin:hover .map-pin {
+        transform: rotate(-45deg) scale(1.14) translateY(-2px);
+        box-shadow: 0 10px 20px rgba(46, 41, 58, 0.55);
+      }
+    }
+    .obra-modal-panel {
+      animation: modal-enter 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    }
+    @keyframes modal-enter {
+      from { opacity: 0; transform: translateY(24px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .map-pin,
+      .obra-modal-panel {
+        animation: none;
+        transition: none;
+      }
+    }
+  </style>
+</head>
+<body class="relative overflow-hidden font-sans antialiased text-[#2E293A] select-none bg-[#2E293A]">
+
+  <!-- Header Institucional (Paleta cdg.gob.ar + Responsivo) -->
+  <header id="app-header" class="absolute top-0 left-0 right-0 z-[1000] pointer-events-none flex flex-col sm:flex-row items-stretch sm:items-start justify-between">
+    
+    <!-- Identidad Municipal -->
+    <div class="bg-white/95 backdrop-blur-md px-3.5 py-2 sm:px-5 sm:py-3 sm:rounded-br-2xl shadow-md pointer-events-auto flex items-center justify-between sm:justify-start gap-2.5 border-b sm:border-b-0 border-gray-200">
+      <div class="flex items-center gap-2.5">
+        <div class="px-2 py-1 rounded-lg bg-gradient-to-r from-[#F26522] via-[#B81D69] to-[#6D2077] text-white font-black text-xs sm:text-sm tracking-tight shadow-sm">
+          cdg
+        </div>
+        <div class="leading-tight">
+          <span class="block text-[10px] sm:text-xs text-gray-500 font-medium">Municipalidad de</span>
+          <span class="block text-xs sm:text-sm font-extrabold text-[#2E293A]">Cañada de Gómez</span>
+        </div>
+      </div>
+      <span class="sm:hidden text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#A91D64]/10 text-[#A91D64]">
+        2027
+      </span>
+    </div>
+
+    <!-- Banner Título Central -->
+    <div class="bg-[#2E293A]/95 backdrop-blur-md text-white px-4 py-2 sm:px-8 sm:py-3 sm:rounded-b-2xl shadow-lg text-center pointer-events-auto sm:mx-auto border-b-[3px] border-[#A91D64]">
+      <h1 class="text-base sm:text-xl md:text-2xl font-extrabold tracking-tight leading-tight">
+        Presupuesto Municipal 2027
+      </h1>
+      <p class="text-[11px] sm:text-xs md:text-sm text-gray-200 mt-0.5">
+        La inversión del Municipio, en cada barrio de la ciudad
+      </p>
+    </div>
+
+    <!-- Espaciador para centrar el banner en escritorio (en V2 se reemplaza por el panel de Secretarías) -->
+    <div class="hidden lg:block w-52"></div>
+  </header>
+
+  <!-- Indicador de Orientación Norte -->
+  <div class="fixed bottom-7 right-3 z-[900] pointer-events-none bg-white/90 backdrop-blur-sm border border-gray-200 shadow-md rounded-full w-9 h-9 flex flex-col items-center justify-center text-[#2E293A]" title="Norte geográfico arriba">
+    <span class="text-[9px] font-black leading-none text-[#A91D64]">N</span>
+    <svg viewBox="0 0 24 24" fill="currentColor" class="w-3.5 h-3.5 -mt-0.5">
+      <path d="M12 3l5 14-5-3-5 3 5-14z"/>
+    </svg>
+  </div>
+
+  <!-- Contenedor del Mapa -->
+  <main id="map" class="z-0"></main>
+
+  <!-- Modal de Detalle (No bloquea el mapa ni tapa el punto centrado) -->
+  <div id="obra-modal" class="fixed inset-0 z-[2000] hidden items-end justify-center pointer-events-none sm:p-5">
+    <div id="obra-modal-panel" class="obra-modal-panel pointer-events-auto bg-white w-full sm:max-w-xl rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden border-t-2 sm:border-2 border-white max-h-[55dvh] sm:max-h-[48dvh] flex flex-col">
+      
+      <!-- Cabecera Dinámica según Secretaría -->
+      <div id="modal-header" class="bg-[#F26522] text-white px-4 py-2.5 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2 font-bold text-xs sm:text-sm tracking-wide uppercase">
+          <span id="modal-icon" class="w-5 h-5 flex items-center justify-center"></span>
+          <span id="modal-secretaria">OBRAS PÚBLICAS</span>
+        </div>
+        <button id="modal-close" class="w-8 h-8 rounded-full bg-black/15 hover:bg-black/25 active:bg-black/35 flex items-center justify-center text-xl leading-none cursor-pointer transition-colors" aria-label="Cerrar">
+          &times;
+        </button>
+      </div>
+
+      <!-- Cuerpo del Modal -->
+      <div class="p-3.5 sm:p-4 grid grid-cols-1 sm:grid-cols-12 gap-3.5 sm:gap-4 items-center bg-white overflow-y-auto">
+        <!-- Imagen / Preview Multimedia -->
+        <div class="sm:col-span-6 relative rounded-xl overflow-hidden bg-gray-100 aspect-video shadow-inner">
+          <img id="modal-img" src="" alt="Vista de la obra" class="w-full h-full object-cover" />
+          <div id="modal-video-badge" class="hidden absolute inset-0 bg-black/25 flex items-center justify-center">
+            <div class="w-10 h-10 rounded-full bg-[#2E293A]/85 text-white flex items-center justify-center pl-0.5 shadow-lg border border-white/30">
+              &#9658;
+            </div>
+          </div>
+        </div>
+
+        <!-- Información Textual e Inversión -->
+        <div class="sm:col-span-6 flex flex-col justify-between h-full">
+          <div>
+            <h2 id="modal-titulo" class="text-base sm:text-lg font-extrabold text-[#2E293A] leading-snug mb-1"></h2>
+            <p id="modal-descripcion" class="text-xs sm:text-sm text-gray-600 leading-relaxed mb-2.5"></p>
+          </div>
+          <div class="pt-2 border-t border-gray-100 flex sm:block items-baseline justify-between">
+            <span class="block text-[11px] font-bold text-gray-500 uppercase tracking-wider">Inversión:</span>
+            <span id="modal-inversion" class="text-lg sm:text-xl font-black text-[#2E293A] tracking-tight"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Barra Inferior de Estado -->
+      <div id="modal-estado-bar" class="bg-emerald-600 text-white text-center py-2 px-4 text-xs sm:text-sm font-bold tracking-wide flex items-center justify-center gap-1.5 shrink-0">
+        <span id="modal-estado-texto">✓ Obra finalizada</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Leaflet JS + Datos + Lógica -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
