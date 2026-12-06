@@ -136,6 +136,32 @@ function centrarPinSinTapar(lat, lng) {
   map.flyTo(targetCenter, targetZoom, { duration: 0.55 });
 }
 
+function obtenerObrasFiltradas() {
+  return OBRAS_DATA.filter((obra) => {
+    const coincideSecretaria = !estadoFiltros.secretaria || obra.secretaria === estadoFiltros.secretaria;
+    const coincideEstado = !estadoFiltros.estado || obra.estado === estadoFiltros.estado;
+    return coincideSecretaria && coincideEstado;
+  });
+}
+
+function restaurarVistaMapa(obrasVisibles = obtenerObrasFiltradas()) {
+  const hayFiltro = Boolean(estadoFiltros.secretaria || estadoFiltros.estado);
+
+  if (!hayFiltro) {
+    map.flyTo(CONFIG_MAPA.centro, CONFIG_MAPA.zoomInicial, { duration: 0.55 });
+    return;
+  }
+
+  if (obrasVisibles.length === 1) {
+    map.flyTo([obrasVisibles[0].lat, obrasVisibles[0].lng], 15.5, { duration: 0.55 });
+  } else if (obrasVisibles.length > 1) {
+    const bounds = L.latLngBounds(obrasVisibles.map((o) => [o.lat, o.lng]));
+    map.flyToBounds(bounds, { padding: [90, 90], maxZoom: 15, duration: 0.55 });
+  } else {
+    map.flyTo(CONFIG_MAPA.centro, CONFIG_MAPA.zoomInicial, { duration: 0.55 });
+  }
+}
+
 function renderizarObras(lista) {
   capaZonasObras.clearLayers();
   capaMarcadores.clearLayers();
@@ -186,26 +212,15 @@ function renderizarObras(lista) {
 }
 
 function aplicarFiltros() {
-  cerrarModalObra();
+  cerrarModalObra(false);
 
-  const obrasFiltradas = OBRAS_DATA.filter((obra) => {
-    const coincideSecretaria = !estadoFiltros.secretaria || obra.secretaria === estadoFiltros.secretaria;
-    const coincideEstado = !estadoFiltros.estado || obra.estado === estadoFiltros.estado;
-    return coincideSecretaria && coincideEstado;
-  });
-
+  const obrasFiltradas = obtenerObrasFiltradas();
   renderizarObras(obrasFiltradas);
   actualizarUIFiltros();
-
-  if (obrasFiltradas.length === 1) {
-    map.flyTo([obrasFiltradas[0].lat, obrasFiltradas[0].lng], 15.5, { duration: 0.5 });
-  } else if (obrasFiltradas.length > 1) {
-    const bounds = L.latLngBounds(obrasFiltradas.map((o) => [o.lat, o.lng]));
-    map.flyToBounds(bounds, { padding: [90, 90], maxZoom: 15, duration: 0.5 });
-  }
+  restaurarVistaMapa(obrasFiltradas);
 }
 
-// 5. Renderizado de Secretarías y Estados (Escritorio + Móvil vertical con cruz de cierre)
+// 5. Renderizado de Secretarías y Barra Inferior de Estados (con cruz × rápida)
 function construirSidebarSecretarias() {
   const contenedor = document.getElementById("lista-secretarias");
   contenedor.innerHTML = "";
@@ -243,76 +258,51 @@ function construirSidebarSecretarias() {
   });
 }
 
-function construirFiltrosEstado() {
-  const contenedorEscritorio = document.getElementById("lista-referencias");
-  const contenedorMovil = document.getElementById("lista-estados-movil");
-  contenedorEscritorio.innerHTML = "";
-  contenedorMovil.innerHTML = "";
+function construirBarraReferencias() {
+  const contenedor = document.getElementById("lista-referencias");
+  contenedor.innerHTML = "";
 
   Object.entries(ESTADOS_OBRA).forEach(([key, est]) => {
-    const cantidad = OBRAS_DATA.filter((o) => o.estado === key).length;
     const iconoEstado = key === "finalizada" ? "✓" : key === "ejecucion" ? "⚙" : "•";
+    const textoSinPrefijo = est.etiqueta.replace(/^Obra\s+/i, "");
+    const etiquetaMovil = textoSinPrefijo.charAt(0).toUpperCase() + textoSinPrefijo.slice(1);
 
-    // A) Píldora para la barra inferior de escritorio (con cruz × visible cuando está activo)
-    const pillDesktop = document.createElement("button");
-    pillDesktop.type = "button";
-    pillDesktop.dataset.estado = key;
-    pillDesktop.className = "estado-pill flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold text-[#2E293A] hover:bg-gray-100 transition-all cursor-pointer border border-transparent";
-    pillDesktop.innerHTML = `
-      <span class="w-4 h-4 rounded-full flex items-center justify-center text-white text-[9px] shrink-0" style="background-color: ${est.dotColor}">
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.dataset.estado = key;
+    btn.className = "estado-pill flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-bold text-[#2E293A] hover:bg-gray-100 transition-all cursor-pointer border border-transparent min-w-0";
+
+    btn.innerHTML = `
+      <span class="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full flex items-center justify-center text-white text-[8px] sm:text-[9px] shrink-0" style="background-color: ${est.dotColor}">
         ${iconoEstado}
       </span>
-      <span>${est.etiqueta}</span>
-      <span class="estado-clear-x hidden ml-0.5 w-4 h-4 rounded-full text-white items-center justify-center text-[11px] font-black leading-none" style="background-color: ${est.dotColor}" title="Quitar filtro">
+      <span class="md:hidden truncate">${etiquetaMovil}</span>
+      <span class="hidden md:inline whitespace-nowrap">${est.etiqueta}</span>
+      <span class="estado-clear-x hidden w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full text-white items-center justify-center text-[10px] sm:text-[11px] font-black leading-none shrink-0" style="background-color: ${est.dotColor}" title="Quitar filtro">
         &times;
       </span>
     `;
-    pillDesktop.addEventListener("click", () => {
-      estadoFiltros.estado = (estadoFiltros.estado === key) ? null : key;
-      aplicarFiltros();
-    });
-    contenedorEscritorio.appendChild(pillDesktop);
 
-    // B) Tarjeta vertical para el cajón lateral en móvil (con cruz × visible cuando está activo)
-    const cardMovil = document.createElement("button");
-    cardMovil.type = "button";
-    cardMovil.dataset.estado = key;
-    cardMovil.className = "estado-pill w-full text-left px-3 py-2 rounded-xl border border-gray-200/90 bg-white hover:bg-gray-50 active:scale-[0.99] transition-all flex items-center justify-between gap-2 cursor-pointer shadow-sm";
-    cardMovil.innerHTML = `
-      <div class="flex items-center gap-2.5 min-w-0">
-        <span class="w-5 h-5 rounded-full flex items-center justify-center text-white text-[10px] font-bold shrink-0" style="background-color: ${est.dotColor}">
-          ${iconoEstado}
-        </span>
-        <span class="font-bold text-xs text-[#2E293A] truncate">${est.etiqueta}</span>
-      </div>
-      <div class="flex items-center gap-1.5 shrink-0">
-        <span class="estado-count text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-gray-100 text-gray-600">${cantidad}</span>
-        <span class="estado-clear-x hidden w-5 h-5 rounded-full text-white items-center justify-center text-xs font-black leading-none shadow-sm" style="background-color: ${est.dotColor}" title="Quitar filtro">
-          &times;
-        </span>
-      </div>
-    `;
-    cardMovil.addEventListener("click", () => {
+    btn.addEventListener("click", () => {
       estadoFiltros.estado = (estadoFiltros.estado === key) ? null : key;
       aplicarFiltros();
-      cerrarSidebarMovil();
     });
-    contenedorMovil.appendChild(cardMovil);
+
+    contenedor.appendChild(btn);
   });
 }
 
 function actualizarUIFiltros() {
   const btnLimpiar = document.getElementById("btn-limpiar-filtro");
-  const badgeMovil = document.getElementById("badge-filtro-movil");
+  const labelMovil = document.getElementById("label-filtro-movil");
+  const hayFiltro = Boolean(estadoFiltros.secretaria || estadoFiltros.estado);
 
-  const cantidadFiltrosActivos = (estadoFiltros.secretaria ? 1 : 0) + (estadoFiltros.estado ? 1 : 0);
-  btnLimpiar.classList.toggle("hidden", cantidadFiltrosActivos === 0);
+  btnLimpiar.classList.toggle("hidden", !hayFiltro);
 
-  if (cantidadFiltrosActivos > 0) {
-    badgeMovil.textContent = cantidadFiltrosActivos;
-    badgeMovil.classList.remove("hidden");
+  if (estadoFiltros.secretaria) {
+    labelMovil.textContent = SECRETARIAS[estadoFiltros.secretaria].nombre;
   } else {
-    badgeMovil.classList.add("hidden");
+    labelMovil.textContent = "Secretarías";
   }
 
   document.querySelectorAll(".secretaria-card").forEach((card) => {
@@ -332,18 +322,13 @@ function actualizarUIFiltros() {
     const atenuado = estadoFiltros.estado && !activo;
 
     pill.style.borderColor = activo ? est.dotColor : "";
-    pill.style.backgroundColor = activo ? `${est.dotColor}14` : "";
+    pill.style.backgroundColor = activo ? `${est.dotColor}16` : "";
     pill.classList.toggle("opacity-55", atenuado);
 
     const clearX = pill.querySelector(".estado-clear-x");
     if (clearX) {
       clearX.classList.toggle("hidden", !activo);
       clearX.classList.toggle("flex", activo);
-    }
-
-    const countBadge = pill.querySelector(".estado-count");
-    if (countBadge) {
-      countBadge.classList.toggle("hidden", activo);
     }
   });
 }
@@ -404,22 +389,27 @@ function abrirModalObra(obra) {
   });
 }
 
-function cerrarModalObra() {
+function cerrarModalObra(restaurarVista = true) {
+  const estabaAbierto = !modal.classList.contains("hidden");
   modal.classList.add("hidden");
   modal.classList.remove("flex");
   limpiarSeleccionActiva();
+
+  if (restaurarVista && estabaAbierto) {
+    restaurarVistaMapa();
+  }
 }
 
-document.getElementById("modal-close").addEventListener("click", cerrarModalObra);
-map.on("click", cerrarModalObra);
+document.getElementById("modal-close").addEventListener("click", () => cerrarModalObra(true));
+map.on("click", () => cerrarModalObra(true));
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
-    cerrarModalObra();
+    cerrarModalObra(true);
     cerrarSidebarMovil();
   }
 });
 
 // Inicialización
 construirSidebarSecretarias();
-construirFiltrosEstado();
+construirBarraReferencias();
 renderizarObras(OBRAS_DATA);
