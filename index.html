@@ -73,19 +73,9 @@
   <header id="app-header" class="absolute top-0 left-0 right-0 z-[1000] pointer-events-none flex flex-col sm:flex-row items-stretch sm:items-start justify-between">
     
     <!-- Identidad Municipal -->
-    <div class="bg-white/95 backdrop-blur-md px-3.5 py-2 sm:px-5 sm:py-3 sm:rounded-br-2xl shadow-md pointer-events-auto flex items-center justify-between sm:justify-start gap-2.5 border-b sm:border-b-0 border-gray-200">
-      <div class="flex items-center gap-2.5">
-        <div class="px-2 py-1 rounded-lg bg-gradient-to-r from-[#F26522] via-[#B81D69] to-[#6D2077] text-white font-black text-xs sm:text-sm tracking-tight shadow-sm">
-          cdg
-        </div>
-        <div class="leading-tight">
-          <span class="block text-[10px] sm:text-xs text-gray-500 font-medium">Municipalidad de</span>
-          <span class="block text-xs sm:text-sm font-extrabold text-[#2E293A]">Cañada de Gómez</span>
-        </div>
-      </div>
-      <span class="sm:hidden text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#A91D64]/10 text-[#A91D64]">
-        2027
-      </span>
+    <div aria-label="Identidad institucional" class="bg-white/95 backdrop-blur-md px-3.5 py-2 sm:px-7 sm:py-5 sm:rounded-br-2xl shadow-md pointer-events-auto flex items-center justify-center sm:justify-start gap-3 sm:gap-4 border-b sm:border-b-0 border-gray-200">
+      <img src="logo.png" alt="cdg.gob.ar" class="h-8 sm:h-10 w-auto object-contain">
+      <img src="municipalidad.png" alt="Municipalidad de Cañada de Gómez" class="h-8 sm:h-10 w-auto object-contain">
     </div>
 
     <!-- Banner Título Central -->
@@ -115,7 +105,7 @@
 
   <!-- Modal de Detalle (No bloquea el mapa ni tapa el punto centrado) -->
   <div id="obra-modal" class="fixed inset-0 z-[2000] hidden items-end justify-center pointer-events-none sm:p-5">
-    <div id="obra-modal-panel" class="obra-modal-panel pointer-events-auto bg-white w-full sm:max-w-xl rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden border-t-2 sm:border-2 border-white max-h-[55dvh] sm:max-h-[48dvh] flex flex-col">
+    <div id="obra-modal-panel" class="obra-modal-panel pointer-events-auto bg-white w-full sm:max-w-xl rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden border-t-2 sm:border-2 border-white max-h-[85dvh] sm:max-h-[48dvh] flex flex-col">
       
       <!-- Cabecera Dinámica según Secretaría -->
       <div id="modal-header" class="bg-[#F26522] text-white px-4 py-2.5 flex items-center justify-between shrink-0">
@@ -129,7 +119,7 @@
       </div>
 
       <!-- Cuerpo del Modal -->
-      <div class="p-3.5 sm:p-4 grid grid-cols-1 sm:grid-cols-12 gap-3.5 sm:gap-4 items-center bg-white overflow-y-auto">
+      <div class="p-3.5 sm:p-4 grid grid-cols-1 sm:grid-cols-12 gap-3.5 sm:gap-4 items-start sm:items-center bg-white flex-1 min-h-0 overflow-y-auto">
         <!-- Imagen / Preview Multimedia -->
         <div class="sm:col-span-6 relative rounded-xl overflow-hidden bg-gray-100 aspect-video shadow-inner">
           <img id="modal-img" src="" alt="Vista de la obra" class="w-full h-full object-cover" />
@@ -141,7 +131,7 @@
         </div>
 
         <!-- Información Textual e Inversión -->
-        <div class="sm:col-span-6 flex flex-col justify-between h-full">
+        <div class="sm:col-span-6 flex flex-col justify-between h-auto sm:h-full">
           <div>
             <h2 id="modal-titulo" class="text-base sm:text-lg font-extrabold text-[#2E293A] leading-snug mb-1"></h2>
             <p id="modal-descripcion" class="text-xs sm:text-sm text-gray-600 leading-relaxed mb-2.5"></p>
