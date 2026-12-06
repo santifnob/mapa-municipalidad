@@ -205,7 +205,7 @@ function aplicarFiltros() {
   }
 }
 
-// 5. Renderizado y eventos del Sidebar "Explorá por Secretaría" y "Referencias"
+// 5. Renderizado de Secretarías y Estados (Escritorio + Móvil vertical con cruz de cierre)
 function construirSidebarSecretarias() {
   const contenedor = document.getElementById("lista-secretarias");
   contenedor.innerHTML = "";
@@ -243,43 +243,76 @@ function construirSidebarSecretarias() {
   });
 }
 
-function construirBarraReferencias() {
-  const contenedor = document.getElementById("lista-referencias");
-  contenedor.innerHTML = "";
+function construirFiltrosEstado() {
+  const contenedorEscritorio = document.getElementById("lista-referencias");
+  const contenedorMovil = document.getElementById("lista-estados-movil");
+  contenedorEscritorio.innerHTML = "";
+  contenedorMovil.innerHTML = "";
 
   Object.entries(ESTADOS_OBRA).forEach(([key, est]) => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.dataset.estado = key;
-    btn.className = "estado-pill flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-bold text-[#2E293A] hover:bg-gray-100 transition-all cursor-pointer border border-transparent";
+    const cantidad = OBRAS_DATA.filter((o) => o.estado === key).length;
+    const iconoEstado = key === "finalizada" ? "✓" : key === "ejecucion" ? "⚙" : "•";
 
-    btn.innerHTML = `
-      <span class="w-3.5 h-3.5 rounded-full flex items-center justify-center text-white text-[9px] shrink-0" style="background-color: ${est.dotColor}">
-        ${key === "finalizada" ? "✓" : key === "ejecucion" ? "⚙" : "•"}
+    // A) Píldora para la barra inferior de escritorio (con cruz × visible cuando está activo)
+    const pillDesktop = document.createElement("button");
+    pillDesktop.type = "button";
+    pillDesktop.dataset.estado = key;
+    pillDesktop.className = "estado-pill flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold text-[#2E293A] hover:bg-gray-100 transition-all cursor-pointer border border-transparent";
+    pillDesktop.innerHTML = `
+      <span class="w-4 h-4 rounded-full flex items-center justify-center text-white text-[9px] shrink-0" style="background-color: ${est.dotColor}">
+        ${iconoEstado}
       </span>
       <span>${est.etiqueta}</span>
+      <span class="estado-clear-x hidden ml-0.5 w-4 h-4 rounded-full text-white items-center justify-center text-[11px] font-black leading-none" style="background-color: ${est.dotColor}" title="Quitar filtro">
+        &times;
+      </span>
     `;
-
-    btn.addEventListener("click", () => {
+    pillDesktop.addEventListener("click", () => {
       estadoFiltros.estado = (estadoFiltros.estado === key) ? null : key;
       aplicarFiltros();
     });
+    contenedorEscritorio.appendChild(pillDesktop);
 
-    contenedor.appendChild(btn);
+    // B) Tarjeta vertical para el cajón lateral en móvil (con cruz × visible cuando está activo)
+    const cardMovil = document.createElement("button");
+    cardMovil.type = "button";
+    cardMovil.dataset.estado = key;
+    cardMovil.className = "estado-pill w-full text-left px-3 py-2 rounded-xl border border-gray-200/90 bg-white hover:bg-gray-50 active:scale-[0.99] transition-all flex items-center justify-between gap-2 cursor-pointer shadow-sm";
+    cardMovil.innerHTML = `
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="w-5 h-5 rounded-full flex items-center justify-center text-white text-[10px] font-bold shrink-0" style="background-color: ${est.dotColor}">
+          ${iconoEstado}
+        </span>
+        <span class="font-bold text-xs text-[#2E293A] truncate">${est.etiqueta}</span>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <span class="estado-count text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-gray-100 text-gray-600">${cantidad}</span>
+        <span class="estado-clear-x hidden w-5 h-5 rounded-full text-white items-center justify-center text-xs font-black leading-none shadow-sm" style="background-color: ${est.dotColor}" title="Quitar filtro">
+          &times;
+        </span>
+      </div>
+    `;
+    cardMovil.addEventListener("click", () => {
+      estadoFiltros.estado = (estadoFiltros.estado === key) ? null : key;
+      aplicarFiltros();
+      cerrarSidebarMovil();
+    });
+    contenedorMovil.appendChild(cardMovil);
   });
 }
 
 function actualizarUIFiltros() {
   const btnLimpiar = document.getElementById("btn-limpiar-filtro");
-  const labelMovil = document.getElementById("label-filtro-movil");
-  const hayFiltro = Boolean(estadoFiltros.secretaria || estadoFiltros.estado);
+  const badgeMovil = document.getElementById("badge-filtro-movil");
 
-  btnLimpiar.classList.toggle("hidden", !hayFiltro);
+  const cantidadFiltrosActivos = (estadoFiltros.secretaria ? 1 : 0) + (estadoFiltros.estado ? 1 : 0);
+  btnLimpiar.classList.toggle("hidden", cantidadFiltrosActivos === 0);
 
-  if (estadoFiltros.secretaria) {
-    labelMovil.textContent = SECRETARIAS[estadoFiltros.secretaria].nombre;
+  if (cantidadFiltrosActivos > 0) {
+    badgeMovil.textContent = cantidadFiltrosActivos;
+    badgeMovil.classList.remove("hidden");
   } else {
-    labelMovil.textContent = "Secretarías";
+    badgeMovil.classList.add("hidden");
   }
 
   document.querySelectorAll(".secretaria-card").forEach((card) => {
@@ -294,12 +327,24 @@ function actualizarUIFiltros() {
 
   document.querySelectorAll(".estado-pill").forEach((pill) => {
     const key = pill.dataset.estado;
+    const est = ESTADOS_OBRA[key];
     const activo = estadoFiltros.estado === key;
     const atenuado = estadoFiltros.estado && !activo;
 
-    pill.classList.toggle("bg-gray-100", activo);
-    pill.classList.toggle("border-gray-300", activo);
-    pill.classList.toggle("opacity-50", atenuado);
+    pill.style.borderColor = activo ? est.dotColor : "";
+    pill.style.backgroundColor = activo ? `${est.dotColor}14` : "";
+    pill.classList.toggle("opacity-55", atenuado);
+
+    const clearX = pill.querySelector(".estado-clear-x");
+    if (clearX) {
+      clearX.classList.toggle("hidden", !activo);
+      clearX.classList.toggle("flex", activo);
+    }
+
+    const countBadge = pill.querySelector(".estado-count");
+    if (countBadge) {
+      countBadge.classList.toggle("hidden", activo);
+    }
   });
 }
 
@@ -376,5 +421,5 @@ document.addEventListener("keydown", (e) => {
 
 // Inicialización
 construirSidebarSecretarias();
-construirBarraReferencias();
+construirFiltrosEstado();
 renderizarObras(OBRAS_DATA);
