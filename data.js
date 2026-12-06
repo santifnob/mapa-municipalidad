@@ -4,14 +4,13 @@ const CONFIG_MAPA = {
   zoomDetalle: 16,
   minZoom: 13,
   maxZoom: 18,
-  // Límites del casco urbano configurados
   limitesUrbanos: [
     [-32.79355, -61.43529], // Noroeste
     [-32.83856, -61.35289]  // Sureste
   ]
 };
 
-// Diccionario centralizado (alineado a los tonos institucionales de cdg.gob.ar)
+// Diccionario centralizado (paleta institucional cdg.gob.ar)
 const SECRETARIAS = {
   obras: {
     nombre: "Obras Públicas",
@@ -71,83 +70,7 @@ const ESTADOS_OBRA = {
   }
 };
 
-// Polígono GeoJSON de muestra (escalable para reemplazar por el archivo oficial de barrios)
-// Polígonos GeoJSON de muestra alineados a la traza urbana de Cañada de Gómez
-const LIMITES_BARRIOS_GEOJSON = {
-  type: "FeatureCollection",
-  features: [
-    {
-      type: "Feature",
-      properties: {
-        nombre: "Sector Norte (Muestra)",
-        color: "#F59E0B"
-      },
-      geometry: {
-        type: "Polygon",
-        coordinates: [[
-          [-61.4045, -32.8045],
-          [-61.3845, -32.8088],
-          [-61.3862, -32.8148],
-          [-61.4062, -32.8105],
-          [-61.4045, -32.8045]
-        ]]
-      }
-    },
-    {
-      type: "Feature",
-      properties: {
-        nombre: "Sector Centro (Muestra)",
-        color: "#0284C7"
-      },
-      geometry: {
-        type: "Polygon",
-        coordinates: [[
-          [-61.4062, -32.8105],
-          [-61.3862, -32.8148],
-          [-61.3879, -32.8206],
-          [-61.4079, -32.8163],
-          [-61.4062, -32.8105]
-        ]]
-      }
-    },
-    {
-      type: "Feature",
-      properties: {
-        nombre: "Sector Oeste (Muestra)",
-        color: "#6D2077"
-      },
-      geometry: {
-        type: "Polygon",
-        coordinates: [[
-          [-61.4165, -32.8065],
-          [-61.4045, -32.8045],
-          [-61.4079, -32.8163],
-          [-61.4195, -32.8185],
-          [-61.4165, -32.8065]
-        ]]
-      }
-    },
-    {
-      type: "Feature",
-      properties: {
-        nombre: "Sector Sur (Muestra)",
-        color: "#A91D64"
-      },
-      geometry: {
-        type: "Polygon",
-        coordinates: [[
-          [-61.4079, -32.8163],
-          [-61.3879, -32.8206],
-          [-61.3898, -32.8272],
-          [-61.4098, -32.8229],
-          [-61.4079, -32.8163]
-        ]]
-      }
-    }
-  ]
-};
-
-// Puntos en el mapa (Entrega 2: muestra representativa de las 5 secretarías)
+// Cada obra incluye su propia traza/polígono GeoJSON a escala real del proyecto
 const OBRAS_DATA = [
   {
     id: 1,
@@ -159,19 +82,43 @@ const OBRAS_DATA = [
     lat: -32.8100,
     lng: -61.3952,
     imagenUrl: "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=600&q=80",
-    tieneVideo: true
+    tieneVideo: true,
+    geojson: {
+      type: "Feature",
+      geometry: {
+        type: "Polygon",
+        coordinates: [[
+          [-61.3976, -32.8087],
+          [-61.3926, -32.8098],
+          [-61.3932, -32.8116],
+          [-61.3982, -32.8105],
+          [-61.3976, -32.8087]
+        ]]
+      }
+    }
   },
   {
     id: 2,
     secretaria: "servicios",
     titulo: "Reconversión Lumínica LED Centro",
-    descripcion: "Recambio integral a luminarias LED de alta eficiencia en corredores principales y plazas.",
+    descripcion: "Recambio integral a luminarias LED de alta eficiencia en 3 cuadras de Bv. Centenario.",
     inversion: "$ 95.000.000",
     estado: "ejecucion",
     lat: -32.8154,
     lng: -61.3946,
     imagenUrl: "https://images.unsplash.com/photo-1542621334-a254cf47733d?auto=format&fit=crop&w=600&q=80",
-    tieneVideo: false
+    tieneVideo: false,
+    geojson: {
+      type: "Feature",
+      geometry: {
+        type: "LineString",
+        coordinates: [
+          [-61.3974, -32.8148],
+          [-61.3946, -32.8154],
+          [-61.3918, -32.8160]
+        ]
+      }
+    }
   },
   {
     id: 3,
@@ -183,42 +130,85 @@ const OBRAS_DATA = [
     lat: -32.8186,
     lng: -61.4042,
     imagenUrl: "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=600&q=80",
-    tieneVideo: true
+    tieneVideo: true,
+    geojson: {
+      type: "Feature",
+      geometry: {
+        type: "Polygon",
+        coordinates: [[
+          [-61.4060, -32.8174],
+          [-61.4024, -32.8181],
+          [-61.4030, -32.8200],
+          [-61.4066, -32.8193],
+          [-61.4060, -32.8174]
+        ]]
+      }
+    }
   },
   {
     id: 4,
     secretaria: "social",
-    titulo: "Centro de Acompañamiento B° Sur",
-    descripcion: "Ampliación de espacios para programas de asistencia alimentaria, niñez y capacitación laboral.",
+    titulo: "Red de Gas y Acompañamiento B° Sur",
+    descripcion: "Tendido de 2 cuadras de cañería de gas natural y ampliación del centro comunitario.",
     inversion: "$ 110.000.000",
     estado: "ejecucion",
     lat: -32.8238,
     lng: -61.3935,
     imagenUrl: "https://images.unsplash.com/photo-1577896851231-70ef18881754?auto=format&fit=crop&w=600&q=80",
-    tieneVideo: false
+    tieneVideo: false,
+    geojson: {
+      type: "Feature",
+      geometry: {
+        type: "LineString",
+        coordinates: [
+          [-61.3952, -32.8234],
+          [-61.3918, -32.8242]
+        ]
+      }
+    }
   },
   {
     id: 5,
     secretaria: "control",
     titulo: "Anillo de Videovigilancia Acceso Oeste",
-    descripcion: "Instalación de domos de monitoreo 360°, lectoras de patentes y nueva señalización vial.",
+    descripcion: "Instalación de domos de monitoreo 360°, lectoras de patentes y señalización en 3 cuadras de Av. Santa Fe.",
     inversion: "$ 145.000.000",
     estado: "proyectada",
     lat: -32.8134,
     lng: -61.4105,
     imagenUrl: "https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&w=600&q=80",
-    tieneVideo: false
+    tieneVideo: false,
+    geojson: {
+      type: "Feature",
+      geometry: {
+        type: "LineString",
+        coordinates: [
+          [-61.4132, -32.8128],
+          [-61.4078, -32.8140]
+        ]
+      }
+    }
   },
   {
     id: 6,
     secretaria: "obras",
     titulo: "Cordón Cuneta y Desagües Sector Este",
-    descripcion: "Construcción de 1.400 metros lineales de cordón cuneta y obras hidráulicas pluviales.",
+    descripcion: "Construcción de cordón cuneta y desagües pluviales en 2 cuadras sobre calle Marconi.",
     inversion: "$ 215.000.000",
     estado: "proyectada",
     lat: -32.8168,
     lng: -61.3818,
     imagenUrl: "https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=600&q=80",
-    tieneVideo: false
+    tieneVideo: false,
+    geojson: {
+      type: "Feature",
+      geometry: {
+        type: "LineString",
+        coordinates: [
+          [-61.3813, -32.8154],
+          [-61.3823, -32.8182]
+        ]
+      }
+    }
   }
 ];

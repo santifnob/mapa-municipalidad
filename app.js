@@ -26,50 +26,7 @@ L.tileLayer("https://services.arcgisonline.com/ArcGIS/rest/services/Reference/Wo
   maxZoom: CONFIG_MAPA.maxZoom
 }).addTo(map);
 
-// 3. Capa escalable de límites barriales (GeoJSON)
-let capaBarrios = null;
-
-function cargarLimitesGeoJSON(geojsonData) {
-  if (capaBarrios) map.removeLayer(capaBarrios);
-
-  const paletaFallback = ["#F59E0B", "#0284C7", "#6D2077", "#A91D64", "#F26522"];
-  let idx = 0;
-
-  capaBarrios = L.geoJSON(geojsonData, {
-    style: (feature) => {
-      const fill = feature.properties?.color || paletaFallback[idx++ % paletaFallback.length];
-      return {
-        color: "#ffffff",
-        weight: 2,
-        opacity: 0.9,
-        fillColor: fill,
-        fillOpacity: 0.2
-      };
-    },
-    onEachFeature: (feature, layer) => {
-      const props = feature.properties || {};
-      const nombre = props.nombre || props.NOMBRE || props.barrio || props.BARRIO || props.name;
-
-      if (nombre) {
-        layer.bindTooltip(nombre, {
-          sticky: true,
-          className: "text-xs font-semibold"
-        });
-      }
-
-      layer.on({
-        mouseover: (e) => {
-          e.target.setStyle({ fillOpacity: 0.35, weight: 3 });
-        },
-        mouseout: (e) => {
-          capaBarrios.resetStyle(e.target);
-        }
-      });
-    }
-  }).addTo(map);
-}
-
-// 4. Generador de pines personalizados tipo gota con borde blanco
+// 3. Generador de pines personalizados (60x60px -> 50% más grandes)
 function crearPinPersonalizado(secretariaKey) {
   const sec = SECRETARIAS[secretariaKey] || SECRETARIAS.obras;
   const html = `
@@ -83,26 +40,73 @@ function crearPinPersonalizado(secretariaKey) {
   return L.divIcon({
     html,
     className: "custom-leaflet-pin",
-    iconSize: [40, 40],
-    iconAnchor: [20, 40]
+    iconSize: [60, 60],
+    iconAnchor: [30, 60]
   });
 }
 
-// 5. Estado de filtros y renderizado de marcadores
+// 4. Capas independientes para zonas GeoJSON de obra y marcadores
+const capaZonasObras = L.layerGroup().addTo(map);
+const capaMarcadores = L.layerGroup().addTo(map);
+
 const estadoFiltros = {
-  secretaria: null, // null = todas las secretarías
-  estado: null      // null = todos los estados
+  secretaria: null,
+  estado: null
 };
 
-const capaMarcadores = L.layerGroup().addTo(map);
 let marcadorActivo = null;
+let zonaActivaLayer = null;
 
-function limpiarMarcadorActivo() {
+function estiloZonaObra(obra, destacada = false) {
+  const sec = SECRETARIAS[obra.secretaria] || SECRETARIAS.obras;
+  const geomType = obra.geojson?.geometry?.type || "";
+  const esLinea = geomType.includes("Line");
+
+  if (esLinea) {
+    return {
+      color: sec.colorHex,
+      weight: destacada ? 11 : 7,
+      opacity: destacada ? 1 : 0.88,
+      lineCap: "round",
+      lineJoin: "round"
+    };
+  }
+
+  return {
+    color: "#ffffff",
+    weight: destacada ? 3.5 : 2,
+    opacity: 0.95,
+    fillColor: sec.colorHex,
+    fillOpacity: destacada ? 0.42 : 0.25
+  };
+}
+
+function limpiarSeleccionActiva() {
   if (marcadorActivo) {
     const el = marcadorActivo.getElement()?.querySelector(".map-pin");
     if (el) el.classList.remove("is-active");
     marcadorActivo = null;
   }
+  if (zonaActivaLayer && zonaActivaLayer.obraRef) {
+    zonaActivaLayer.setStyle(estiloZonaObra(zonaActivaLayer.obraRef, false));
+    zonaActivaLayer = null;
+  }
+}
+
+function seleccionarObra(obra, marker, zonaLayer) {
+  limpiarSeleccionActiva();
+
+  marcadorActivo = marker;
+  const pinEl = marker.getElement()?.querySelector(".map-pin");
+  if (pinEl) pinEl.classList.add("is-active");
+
+  if (zonaLayer) {
+    zonaActivaLayer = zonaLayer;
+    zonaLayer.setStyle(estiloZonaObra(obra, true));
+    zonaLayer.bringToFront();
+  }
+
+  abrirModalObra(obra);
 }
 
 function centrarPinSinTapar(lat, lng) {
@@ -114,7 +118,6 @@ function centrarPinSinTapar(lat, lng) {
   const modalHeight = panelEl ? panelEl.offsetHeight : 260;
   const viewportHeight = window.innerHeight;
 
-  // En escritorio (md >= 768px), descontamos el ancho del panel derecho para centrar el pin en el área libre
   const sidebarWidth = (window.innerWidth >= 768 && sidebarEl) ? (sidebarEl.offsetWidth + 16) : 0;
 
   const areaLibreTop = headerHeight;
@@ -134,22 +137,50 @@ function centrarPinSinTapar(lat, lng) {
 }
 
 function renderizarObras(lista) {
+  capaZonasObras.clearLayers();
   capaMarcadores.clearLayers();
   marcadorActivo = null;
+  zonaActivaLayer = null;
 
   lista.forEach((obra) => {
     const marker = L.marker([obra.lat, obra.lng], {
       icon: crearPinPersonalizado(obra.secretaria)
     }).addTo(capaMarcadores);
 
+    let zonaLayer = null;
+
+    if (obra.geojson) {
+      zonaLayer = L.geoJSON(obra.geojson, {
+        style: () => estiloZonaObra(obra, false)
+      }).addTo(capaZonasObras);
+
+      zonaLayer.obraRef = obra;
+      zonaLayer.bindTooltip(obra.titulo, {
+        sticky: true,
+        className: "text-xs font-semibold"
+      });
+
+      zonaLayer.on("mouseover", () => {
+        if (zonaActivaLayer !== zonaLayer) {
+          zonaLayer.setStyle(estiloZonaObra(obra, true));
+        }
+      });
+
+      zonaLayer.on("mouseout", () => {
+        if (zonaActivaLayer !== zonaLayer) {
+          zonaLayer.setStyle(estiloZonaObra(obra, false));
+        }
+      });
+
+      zonaLayer.on("click", (e) => {
+        L.DomEvent.stopPropagation(e);
+        seleccionarObra(obra, marker, zonaLayer);
+      });
+    }
+
     marker.on("click", (e) => {
       L.DomEvent.stopPropagation(e);
-      limpiarMarcadorActivo();
-      marcadorActivo = marker;
-      const pinEl = marker.getElement()?.querySelector(".map-pin");
-      if (pinEl) pinEl.classList.add("is-active");
-
-      abrirModalObra(obra);
+      seleccionarObra(obra, marker, zonaLayer);
     });
   });
 }
@@ -166,16 +197,15 @@ function aplicarFiltros() {
   renderizarObras(obrasFiltradas);
   actualizarUIFiltros();
 
-  // Si hay más de 1 obra filtrada, encuadrar suavemente; si hay 1, centrarla
   if (obrasFiltradas.length === 1) {
-    map.flyTo([obrasFiltradas[0].lat, obrasFiltradas[0].lng], 15, { duration: 0.5 });
+    map.flyTo([obrasFiltradas[0].lat, obrasFiltradas[0].lng], 15.5, { duration: 0.5 });
   } else if (obrasFiltradas.length > 1) {
     const bounds = L.latLngBounds(obrasFiltradas.map((o) => [o.lat, o.lng]));
     map.flyToBounds(bounds, { padding: [90, 90], maxZoom: 15, duration: 0.5 });
   }
 }
 
-// 6. Renderizado y eventos del Sidebar "Explorá por Secretaría" y "Referencias"
+// 5. Renderizado y eventos del Sidebar "Explorá por Secretaría" y "Referencias"
 function construirSidebarSecretarias() {
   const contenedor = document.getElementById("lista-secretarias");
   contenedor.innerHTML = "";
@@ -297,7 +327,7 @@ document.getElementById("btn-limpiar-filtro").addEventListener("click", () => {
   aplicarFiltros();
 });
 
-// 7. Control del Modal de Obra
+// 6. Control del Modal de Obra
 const modal = document.getElementById("obra-modal");
 
 function abrirModalObra(obra) {
@@ -332,7 +362,7 @@ function abrirModalObra(obra) {
 function cerrarModalObra() {
   modal.classList.add("hidden");
   modal.classList.remove("flex");
-  limpiarMarcadorActivo();
+  limpiarSeleccionActiva();
 }
 
 document.getElementById("modal-close").addEventListener("click", cerrarModalObra);
@@ -347,5 +377,4 @@ document.addEventListener("keydown", (e) => {
 // Inicialización
 construirSidebarSecretarias();
 construirBarraReferencias();
-cargarLimitesGeoJSON(LIMITES_BARRIOS_GEOJSON);
 renderizarObras(OBRAS_DATA);

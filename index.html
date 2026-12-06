@@ -22,14 +22,15 @@
       background: transparent;
       border: none;
     }
+    /* Pines 50% más grandes (60px vs 40px originales) */
     .map-pin {
-      width: 40px;
-      height: 40px;
+      width: 60px;
+      height: 60px;
       background-color: var(--pin-color);
-      border: 3px solid #ffffff;
+      border: 4px solid #ffffff;
       border-radius: 50% 50% 50% 0;
       transform: rotate(-45deg);
-      box-shadow: 0 6px 14px rgba(46, 41, 58, 0.45);
+      box-shadow: 0 8px 18px rgba(46, 41, 58, 0.48);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -41,14 +42,18 @@
       color: #ffffff;
       display: flex;
     }
+    .map-pin-icon svg {
+      width: 24px;
+      height: 24px;
+    }
     .map-pin.is-active {
-      transform: rotate(-45deg) scale(1.2) translateY(-3px);
-      box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.55), 0 12px 24px rgba(46, 41, 58, 0.65);
+      transform: rotate(-45deg) scale(1.16) translateY(-4px);
+      box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.58), 0 14px 28px rgba(46, 41, 58, 0.68);
     }
     @media (hover: hover) and (pointer: fine) {
       .custom-leaflet-pin:hover .map-pin {
-        transform: rotate(-45deg) scale(1.14) translateY(-2px);
-        box-shadow: 0 10px 20px rgba(46, 41, 58, 0.55);
+        transform: rotate(-45deg) scale(1.12) translateY(-3px);
+        box-shadow: 0 12px 24px rgba(46, 41, 58, 0.58);
       }
     }
     .obra-modal-panel {
@@ -58,7 +63,6 @@
       from { opacity: 0; transform: translateY(24px) scale(0.98); }
       to { opacity: 1; transform: translateY(0) scale(1); }
     }
-    /* Eleva el control de zoom de Leaflet para que no choque con la barra inferior */
     .leaflet-bottom.leaflet-left {
       bottom: 58px;
     }
@@ -108,7 +112,7 @@
   <!-- Backdrop móvil para el cajón de Secretarías -->
   <div id="sidebar-backdrop" class="fixed inset-0 z-[2050] bg-[#2E293A]/60 backdrop-blur-[2px] hidden md:hidden"></div>
 
-  <!-- Sidebar Derecho: Explorá por Secretaría (Fijo en escritorio / Drawer en móvil) -->
+  <!-- Sidebar Derecho: Explorá por Secretaría -->
   <aside id="sidebar-secretarias" aria-label="Explorá por Secretaría"
     class="fixed z-[2100] md:z-[1000] top-0 right-0 bottom-0 w-80 max-w-[88vw] md:top-24 md:bottom-auto md:right-4 md:w-[310px] md:max-h-[calc(100dvh-165px)] bg-white/95 backdrop-blur-md md:rounded-2xl shadow-2xl border-l md:border border-white/80 flex flex-col overflow-hidden translate-x-full md:translate-x-0 transition-transform duration-300 ease-out">
     
@@ -130,7 +134,7 @@
       </div>
     </div>
 
-    <!-- Lista de Tarjetas de Secretarías (renderizada desde data.js) -->
+    <!-- Lista de Tarjetas de Secretarías -->
     <div id="lista-secretarias" class="p-2.5 space-y-2 overflow-y-auto flex-1"></div>
   </aside>
 
@@ -155,7 +159,7 @@
   <!-- Contenedor del Mapa -->
   <main id="map" class="z-0"></main>
 
-  <!-- Modal de Detalle (No bloquea el mapa ni tapa el punto centrado) -->
+  <!-- Modal de Detalle -->
   <div id="obra-modal" class="fixed inset-0 z-[2000] hidden items-end justify-center pointer-events-none sm:p-5">
     <div id="obra-modal-panel" class="obra-modal-panel pointer-events-auto bg-white w-full sm:max-w-xl rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden border-t-2 sm:border-2 border-white max-h-[85dvh] sm:max-h-[48dvh] flex flex-col">
       
