@@ -58,6 +58,10 @@
       from { opacity: 0; transform: translateY(24px) scale(0.98); }
       to { opacity: 1; transform: translateY(0) scale(1); }
     }
+    /* Eleva el control de zoom de Leaflet para que no choque con la barra inferior */
+    .leaflet-bottom.leaflet-left {
+      bottom: 58px;
+    }
     @media (prefers-reduced-motion: reduce) {
       .map-pin,
       .obra-modal-panel {
@@ -73,9 +77,18 @@
   <header id="app-header" class="absolute top-0 left-0 right-0 z-[1000] pointer-events-none flex flex-col sm:flex-row items-stretch sm:items-start justify-between">
     
     <!-- Identidad Municipal -->
-    <div aria-label="Identidad institucional" class="bg-white/95 backdrop-blur-md px-3.5 py-2 sm:px-7 sm:py-5 sm:rounded-br-2xl shadow-md pointer-events-auto flex items-center justify-center sm:justify-start gap-3 sm:gap-4 border-b sm:border-b-0 border-gray-200">
-      <img src="logo.png" alt="cdg.gob.ar" class="h-8 sm:h-10 w-auto object-contain">
-      <img src="municipalidad.png" alt="Municipalidad de Cañada de Gómez" class="h-8 sm:h-10 w-auto object-contain">
+    <div aria-label="Identidad institucional" class="bg-white/95 backdrop-blur-md px-3.5 py-2 sm:px-7 sm:py-5 sm:rounded-br-2xl shadow-md pointer-events-auto flex items-center justify-between sm:justify-start gap-3 sm:gap-4 border-b sm:border-b-0 border-gray-200">
+      <div class="flex items-center gap-3 sm:gap-4">
+        <img src="logo.png" alt="cdg.gob.ar" class="h-8 sm:h-10 w-auto object-contain">
+        <img src="municipalidad.png" alt="Municipalidad de Cañada de Gómez" class="h-8 sm:h-10 w-auto object-contain">
+      </div>
+      <!-- Botón abrir filtro en móvil -->
+      <button id="btn-abrir-sidebar-movil" class="md:hidden pointer-events-auto flex items-center gap-1.5 bg-[#2E293A] text-white text-xs font-bold px-3 py-1.5 rounded-xl shadow active:scale-95 transition-transform cursor-pointer">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" class="w-3.5 h-3.5 text-[#F26522]">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 4h18M6 12h12M10 20h4" />
+        </svg>
+        <span id="label-filtro-movil">Secretarías</span>
+      </button>
     </div>
 
     <!-- Banner Título Central -->
@@ -88,12 +101,51 @@
       </p>
     </div>
 
-    <!-- Espaciador para centrar el banner en escritorio (en V2 se reemplaza por el panel de Secretarías) -->
+    <!-- Espaciador para centrar el banner en escritorio -->
     <div class="hidden lg:block w-52"></div>
   </header>
 
+  <!-- Backdrop móvil para el cajón de Secretarías -->
+  <div id="sidebar-backdrop" class="fixed inset-0 z-[2050] bg-[#2E293A]/60 backdrop-blur-[2px] hidden md:hidden"></div>
+
+  <!-- Sidebar Derecho: Explorá por Secretaría (Fijo en escritorio / Drawer en móvil) -->
+  <aside id="sidebar-secretarias" aria-label="Explorá por Secretaría"
+    class="fixed z-[2100] md:z-[1000] top-0 right-0 bottom-0 w-80 max-w-[88vw] md:top-24 md:bottom-auto md:right-4 md:w-[310px] md:max-h-[calc(100dvh-165px)] bg-white/95 backdrop-blur-md md:rounded-2xl shadow-2xl border-l md:border border-white/80 flex flex-col overflow-hidden translate-x-full md:translate-x-0 transition-transform duration-300 ease-out">
+    
+    <!-- Cabecera del Sidebar -->
+    <div class="bg-[#2E293A] text-white px-4 py-3 flex items-center justify-between shrink-0 border-b-2 border-[#A91D64]">
+      <div class="flex items-center gap-2">
+        <span class="font-extrabold text-sm sm:text-base tracking-tight">Explorá por Secretaría</span>
+        <svg viewBox="0 0 24 24" fill="currentColor" class="w-4 h-4 text-[#F59E0B] shrink-0" aria-hidden="true">
+          <path d="M9 11.24V7.5a2.5 2.5 0 0 1 5 0v3.74c1.21-.81 2-2.18 2-3.74C16 5.01 13.99 3 11.5 3S7 5.01 7 7.5c0 1.56.79 2.93 2 3.74zm9.84 4.63-4.54-2.26c-.17-.07-.35-.11-.54-.11H13v-6c0-.83-.67-1.5-1.5-1.5S10 6.67 10 7.5v10.74l-3.43-.72c-.37-.08-.76.04-1.03.31-.43.44-.43 1.14 0 1.58l4.01 4.01c.38.37.89.58 1.42.58h6.79c1 0 1.84-.73 1.98-1.72l.63-4.47c.12-.85-.32-1.69-1.09-2.07z"/>
+        </svg>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button id="btn-limpiar-filtro" class="hidden text-[11px] font-bold bg-[#A91D64] hover:bg-[#8e1753] text-white px-2.5 py-1 rounded-lg transition-colors cursor-pointer">
+          Ver todas
+        </button>
+        <button id="btn-cerrar-sidebar-movil" class="md:hidden w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-lg leading-none cursor-pointer" aria-label="Cerrar panel">
+          &times;
+        </button>
+      </div>
+    </div>
+
+    <!-- Lista de Tarjetas de Secretarías (renderizada desde data.js) -->
+    <div id="lista-secretarias" class="p-2.5 space-y-2 overflow-y-auto flex-1"></div>
+  </aside>
+
+  <!-- Barra Inferior: Referencias del Mapa (Estados de Obra) -->
+  <div id="barra-referencias" class="fixed bottom-3 left-3 right-3 md:right-auto md:left-1/2 md:-translate-x-1/2 z-[950] pointer-events-none flex justify-center">
+    <div class="pointer-events-auto bg-white/95 backdrop-blur-md rounded-2xl shadow-lg border border-gray-200/90 flex items-center overflow-x-auto max-w-full">
+      <div class="bg-[#2E293A] text-white text-[11px] sm:text-xs font-extrabold px-3 sm:px-4 py-2 sm:py-2.5 shrink-0 whitespace-nowrap">
+        Referencias del mapa:
+      </div>
+      <div id="lista-referencias" class="flex items-center gap-1 sm:gap-2 px-2.5 sm:px-3.5 py-1.5 shrink-0"></div>
+    </div>
+  </div>
+
   <!-- Indicador de Orientación Norte -->
-  <div class="fixed bottom-7 right-3 z-[900] pointer-events-none bg-white/90 backdrop-blur-sm border border-gray-200 shadow-md rounded-full w-9 h-9 flex flex-col items-center justify-center text-[#2E293A]" title="Norte geográfico arriba">
+  <div class="fixed bottom-16 right-3 z-[900] pointer-events-none bg-white/90 backdrop-blur-sm border border-gray-200 shadow-md rounded-full w-9 h-9 flex flex-col items-center justify-center text-[#2E293A]" title="Norte geográfico arriba">
     <span class="text-[9px] font-black leading-none text-[#A91D64]">N</span>
     <svg viewBox="0 0 24 24" fill="currentColor" class="w-3.5 h-3.5 -mt-0.5">
       <path d="M12 3l5 14-5-3-5 3 5-14z"/>
